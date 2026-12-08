@@ -130,9 +130,10 @@
     $('withCode').hidden = !code;
     $('missing').hidden = !!code;
     $('openWrap').hidden = !code;
-    // 「アプリを開いて参加」: 同じ URL を開き直す。# だけが同じ URL は移動にならないので ?o=1 を足す(道は同じ)。
-    // アプリが入っていれば OS がアプリを開く。入っていなければページが読み込み直されるだけ(下のストアへ)
-    $('open').href = location.origin + location.pathname + '?o=1&lang=' + lang + '#' + code;
+    // 「アプリを開いて参加」: アプリの独自の URL(memoreo://join/<コード>)で開く(2026-12-08)。
+    // 前は同じページの URL を開き直していたが、iPhone は同じサイトの中のリンクではアプリを開かないことがあり、何も起きなかった。
+    // アプリが入っていなければ Safari が「アドレスが無効」と出す(押しても何も起きない・下のストアから入れる)
+    $('open').href = 'memoreo://join/' + code;
     $('copy').onclick = async () => {
       try {
         await navigator.clipboard.writeText(code);
