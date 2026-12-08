@@ -113,6 +113,31 @@
 
   const $ = (id) => document.getElementById(id);
 
+  // 「アプリを開いて参加」を押した後、アプリが開かなかったらストアを開く(2026-12-08)。
+  // - アプリが開くとページは裏に回る(visibilitychange・pagehide)ので、その時は何もしない
+  // - ページから目が離れた時(blur)も何もしない。iPhone の Safari は「このページを "Memoreo" で開きますか?」を出すことがあり、
+  //   迷っている間にストアへ移ると、アプリを開くのを横取りしてしまう。そのため「アドレスが無効」の表示で blur になる端末では
+  //   ストアは開かない(下のストアのボタンから入れる。ユーザーの決定: その場合は入手のボタンが動けば足りる)
+  // - パソコンなど iPhone・iPad・Android でない端末では何もしない
+  function storeUrl() {
+    const ua = navigator.userAgent || '';
+    if (/Android/i.test(ua)) return $('googlePlay').href;
+    // iPad の Safari はパソコンの名乗り(Macintosh)をするので、触れる画面かで見分ける
+    if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return $('appStore').href;
+    return '';
+  }
+  function openStoreLater() {
+    const url = storeUrl();
+    if (!url) return;
+    const timer = setTimeout(() => {
+      if (document.visibilityState === 'visible') location.href = url;
+    }, 1500);
+    const cancel = () => clearTimeout(timer);
+    document.addEventListener('visibilitychange', cancel, { once: true });
+    window.addEventListener('pagehide', cancel, { once: true });
+    window.addEventListener('blur', cancel, { once: true });
+  }
+
   function render(lang) {
     const t = T[lang];
     const code = codeFromHash(location.hash);
@@ -132,8 +157,10 @@
     $('openWrap').hidden = !code;
     // 「アプリを開いて参加」: アプリの独自の URL(memoreo://join/<コード>)で開く(2026-12-08)。
     // 前は同じページの URL を開き直していたが、iPhone は同じサイトの中のリンクではアプリを開かないことがあり、何も起きなかった。
-    // アプリが入っていなければ Safari が「アドレスが無効」と出す(押しても何も起きない・下のストアから入れる)
+    // アプリが入っていなければ Safari が「アドレスが無効」と出す。そのため、押して約 1.5 秒たってもページが見えたままなら
+    // ストア(iPhone・iPad=App Store・Android=Google Play)を開く(2026-12-08・ユーザーの決定)。openStoreLater を見る
     $('open').href = 'memoreo://join/' + code;
+    $('open').onclick = openStoreLater;
     $('copy').onclick = async () => {
       try {
         await navigator.clipboard.writeText(code);
