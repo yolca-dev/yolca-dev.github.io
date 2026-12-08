@@ -93,12 +93,16 @@
   };
   const NAMES = { ja: '日本語', en: 'English', es: 'Español', ru: 'Русский', zh: '中文' };
 
-  // コード: # の後の英数字 10 文字(アプリの groupCodeFromLink と同じ読み方)。違えば空
+  // コード: # の後の招待コード(サーバーの normalizeInvite と同じ読み方・2026-12-08 に厳しくした)。
+  // 空白・「-」・「_」だけを取り、O→0・I/L→1 に読み替えて、Crockford の 32 文字(I L O U なし)で 10 文字のときだけ通す。
+  // ほかの文字が混ざっていたら取り除かずに空にする(前は英数字以外を全部取り除いて、残りが 10 文字なら通していた)。
+  // 通したコードは textContent と memoreo://join/ の後ろにしか使わない(HTML として差し込まない)
   function codeFromHash(hash) {
-    let raw = hash.replace(/^#/, '');
-    try { raw = decodeURIComponent(raw); } catch (_) {}
-    const t = raw.toUpperCase().replace(/[^0-9A-Z]/g, '');
-    return t.length === 10 ? t : '';
+    let raw = String(hash || '').replace(/^#/, '');
+    if (raw.length > 80) return '';
+    try { raw = decodeURIComponent(raw); } catch (_) { return ''; }
+    const t = raw.trim().toUpperCase().replace(/[\s_-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+    return /^[0-9A-HJKMNP-TV-Z]{10}$/.test(t) ? t : '';
   }
 
   function pickLang() {
